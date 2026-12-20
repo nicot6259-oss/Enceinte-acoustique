@@ -20,11 +20,18 @@ from .fem import (
     compute_pressure,
     write_pressure_csv,
 )
-from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D, StepGeometry
+from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, HollowBoxGeometry, Point2D, StepGeometry
 from .mesh import MeshData, MeshResult, generate_mesh, generate_mesh_data
 from .materials import MATERIALS, Material, get_material, list_materials
 from .slices import PlanarSlice, SliceTriangle, axis_bounds, extract_planar_slice
 from .step import load_step_geometry, step_bounds
+from .structure import (
+    StructuralResult,
+    assemble_structural_matrices,
+    point_force,
+    pressure_load,
+    solve_structural_harmonic,
+)
 
 __all__ = [
     "AcousticMode",
@@ -36,6 +43,7 @@ __all__ = [
     "ExtrudedProfileGeometry",
     "FEMatrices",
     "Geometry",
+    "HollowBoxGeometry",
     "MeshData",
     "MeshResult",
     "MATERIALS",
@@ -43,14 +51,18 @@ __all__ = [
     "PlanarSlice",
     "Point2D",
     "PressureResult",
+    "StructuralResult",
     "SliceTriangle",
     "StepGeometry",
     "assemble_fem_matrices",
+    "assemble_structural_matrices",
     "axis_bounds",
     "compute_directivity",
     "compute_modes",
     "compute_pressure",
     "cone_velocity",
+    "point_force",
+    "pressure_load",
     "evaluate_bem_field",
     "extract_planar_slice",
     "generate_mesh",
@@ -60,10 +72,11 @@ __all__ = [
     "load_step_geometry",
     "solve_bem",
     "solve_bem_surface",
+    "solve_structural_harmonic",
     "step_bounds",
     "surface_from_mesh",
     "write_directivity_csv",
     "write_pressure_csv",
 ]
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"

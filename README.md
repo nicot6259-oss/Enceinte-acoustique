@@ -57,6 +57,18 @@ La phase 5 ajoute un onglet **Fichier STEP** :
 
 La géométrie peut être conçue dans un logiciel libre et exportée au format STEP.
 
+## Phase 6 préparatoire — solveur structurel 3D
+
+Cette étape prépare la vibroacoustique complète avec :
+
+- une géométrie `HollowBoxGeometry` représentant une coque de paroi avec épaisseur ;
+- une FEM élastique tétraédrique P1 pour les déplacements et les vitesses ;
+- les propriétés des matériaux de la bibliothèque ;
+- une réponse harmonique amortie avec charges de pression ou de force ponctuelle ;
+- un dialogue **Tester la structure d’enceinte** pour tester une coque MDF ou un autre matériau.
+
+Le couplage structure–acoustique complet et la visualisation combinée FEM/BEM restent à implémenter. L’intégration et le test de votre propre STEP des parois restent à votre main.
+
 ## Installation
 
 Python 3.11 ou supérieur est requis.
@@ -81,6 +93,7 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 7. Pour visualiser un mode, cliquez sur **Visualiser les modes en coupes…**, choisissez le mode et l’axe, puis déplacez le curseur de position.
 8. Pour le rayonnement extérieur, cliquez sur **Calculer le rayonnement BEM…**, réglez le cône équivalent et la fréquence, lancez le calcul, puis exportez la directivité CSV.
 9. Pour utiliser une géométrie externe, ouvrez l’onglet **Fichier STEP**, sélectionnez le fichier `.step` ou `.stp`, puis lancez le maillage ou une simulation.
+10. Pour tester la réponse structurelle d’une coque, cliquez sur **Tester la structure d’enceinte…**, choisissez le matériau et les dimensions, puis lancez le calcul.
 
 ## Tests
 
@@ -88,7 +101,7 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Les tests de maillage, de FEM, de coupes, de BEM et de STEP sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique ; la BEM est validée sur une sphère avec une solution analytique.
+Les tests de maillage, de FEM, de coupes, de BEM, de STEP et de structure sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique ; la BEM est validée sur une sphère avec une solution analytique.
 
 ## Bibliothèque de matériaux
 
@@ -114,4 +127,4 @@ Chaque matériau contient aussi un coefficient de Poisson et un facteur de perte
 - **Phase 3** : visualisation des modes avec des plans de coupe mobiles — livrée.
 - **Phase 4** : BEM extérieure avec un haut-parleur à cône, sa fréquence de résonance et son amortissement réglables — livrée.
 - **Phase 5** : import CAO STEP, avec une géométrie conçue dans un logiciel libre — livrée.
-- **Phase 6** : couplage vibroacoustique et visualisation dynamique simultanée des résultats FEM intérieurs et BEM extérieurs sur des coupes.
+- **Phase 6** : couplage vibroacoustique et visualisation dynamique simultanée des résultats FEM intérieurs et BEM extérieurs sur des coupes — solveur structurel préparatoire livrée, couplage complet à venir.

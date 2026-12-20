@@ -133,6 +133,28 @@ class ExtrudedProfileGeometry:
 
 
 @dataclass(frozen=True)
+class HollowBoxGeometry:
+    length: float
+    width: float
+    height: float
+    wall_thickness: float
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "length", _positive("longueur", self.length))
+        object.__setattr__(self, "width", _positive("largeur", self.width))
+        object.__setattr__(self, "height", _positive("hauteur", self.height))
+        object.__setattr__(self, "wall_thickness", _positive("épaisseur de paroi", self.wall_thickness))
+        if 2.0 * self.wall_thickness >= min(self.length, self.width, self.height):
+            raise ValueError("L’épaisseur de paroi est trop grande pour cette boîte.")
+
+    def volume(self) -> float:
+        inner_length = self.length - 2.0 * self.wall_thickness
+        inner_width = self.width - 2.0 * self.wall_thickness
+        inner_height = self.height - 2.0 * self.wall_thickness
+        return self.length * self.width * self.height - inner_length * inner_width * inner_height
+
+
+@dataclass(frozen=True)
 class StepGeometry:
     file_path: Path
     bounds: tuple[tuple[float, float, float], tuple[float, float, float]] | None = None
@@ -162,4 +184,4 @@ class StepGeometry:
         )
 
 
-Geometry: TypeAlias = BoxGeometry | ExtrudedProfileGeometry | StepGeometry
+Geometry: TypeAlias = BoxGeometry | ExtrudedProfileGeometry | HollowBoxGeometry | StepGeometry
