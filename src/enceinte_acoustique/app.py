@@ -30,6 +30,7 @@ from .mesh import MeshResult, generate_mesh, generate_mesh_data
 from .visualization import ModeVisualizationDialog
 from .bem_gui import BEMDialog
 from .step import load_step_geometry
+from .structure_gui import StructureDialog
 
 
 class GeometryPreview(QWidget):
@@ -247,7 +248,7 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(central)
         controls_layout = QVBoxLayout()
         information = QLabel(
-            "Phases 1 à 4 : géométrie, maillage, FEM intérieure, visualisation et BEM externe. "
+            "Géométrie, maillage, FEM, BEM et test de structure d’enceinte. "
             "Les dimensions sont en mètres."
         )
         information.setWordWrap(True)
@@ -311,6 +312,9 @@ class MainWindow(QMainWindow):
         self.bem_button = QPushButton("Calculer le rayonnement BEM…")
         self.bem_button.clicked.connect(self.calculate_bem)
         preview_layout.addWidget(self.bem_button)
+        self.structure_button = QPushButton("Tester la structure d’enceinte…")
+        self.structure_button.clicked.connect(self.test_structure)
+        preview_layout.addWidget(self.structure_button)
         layout.addLayout(preview_layout, 2)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Dimensions en mètres.")
@@ -475,6 +479,7 @@ class MainWindow(QMainWindow):
         self.visualize_button.setEnabled(enabled)
         self.pressure_button.setEnabled(enabled)
         self.bem_button.setEnabled(enabled)
+        self.structure_button.setEnabled(enabled)
 
     def show_preview(self) -> None:
         try:
@@ -577,6 +582,15 @@ class MainWindow(QMainWindow):
             geometry,
             self.mesh_size.value(),
             self.sound_speed_spin.value(),
+            self.frequency_spin.value(),
+            self,
+        )
+        dialog.exec()
+        dialog.deleteLater()
+
+    def test_structure(self) -> None:
+        dialog = StructureDialog(
+            self.mesh_size.value(),
             self.frequency_spin.value(),
             self,
         )

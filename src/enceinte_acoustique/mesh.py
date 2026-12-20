@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 
-from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, StepGeometry
+from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, HollowBoxGeometry, StepGeometry
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ def _add_extruded_profile(gmsh, geometry: ExtrudedProfileGeometry, mesh_size: fl
 
 
 def _validate_geometry_and_size(geometry: Geometry, mesh_size: float) -> float:
-    if not isinstance(geometry, (BoxGeometry, ExtrudedProfileGeometry, StepGeometry)):
+    if not isinstance(geometry, (BoxGeometry, ExtrudedProfileGeometry, HollowBoxGeometry, StepGeometry)):
         raise TypeError("Type de géométrie non pris en charge.")
     try:
         size = float(mesh_size)
@@ -91,6 +91,26 @@ def _meshed_model(geometry: Geometry, mesh_size: float):
         elif isinstance(geometry, ExtrudedProfileGeometry):
             _add_extruded_profile(gmsh, geometry, size)
             gmsh.model.geo.synchronize()
+        elif isinstance(geometry, HollowBoxGeometry):
+            outer = gmsh.model.occ.addBox(
+                0.0,
+                0.0,
+                0.0,
+                geometry.length,
+                geometry.width,
+                geometry.height,
+            )
+            thickness = geometry.wall_thickness
+            inner = gmsh.model.occ.addBox(
+                thickness,
+                thickness,
+                thickness,
+                geometry.length - 2.0 * thickness,
+                geometry.width - 2.0 * thickness,
+                geometry.height - 2.0 * thickness,
+            )
+            gmsh.model.occ.cut([(3, outer)], [(3, inner)])
+            gmsh.model.occ.synchronize()
         else:
             gmsh.model.occ.importShapes(str(geometry.file_path))
             gmsh.model.occ.synchronize()

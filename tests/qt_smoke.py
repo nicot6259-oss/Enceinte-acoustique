@@ -3,7 +3,9 @@ from PySide6.QtWidgets import QApplication
 from enceinte_acoustique.app import FemThread, MainWindow
 from enceinte_acoustique.bem import DriverModel
 from enceinte_acoustique.bem_gui import BEMDialog, BEMThread
-from enceinte_acoustique.geometry import BoxGeometry
+from enceinte_acoustique.geometry import BoxGeometry, HollowBoxGeometry
+from enceinte_acoustique.materials import get_material
+from enceinte_acoustique.structure_gui import StructureDialog, StructureThread
 from enceinte_acoustique.visualization import ModeVisualizationDialog
 
 
@@ -47,7 +49,22 @@ def main() -> None:
     bem_thread.succeeded.connect(bem_results.append)
     bem_thread.run()
     assert len(bem_results) == 1
-    print("Visualisation Qt des coupes et worker BEM : OK")
+    structure_dialog = StructureDialog(0.1, 50.0)
+    structure_dialog.show()
+    assert structure_dialog.material_combo.currentData().key == "mdf"
+    structure_dialog.close()
+    structure_thread = StructureThread(
+        HollowBoxGeometry(0.4, 0.3, 0.5, 0.015),
+        0.1,
+        get_material("mdf"),
+        50.0,
+        100.0,
+    )
+    structure_results = []
+    structure_thread.succeeded.connect(structure_results.append)
+    structure_thread.run()
+    assert structure_results[0].max_displacement > 0.0
+    print("Visualisation Qt, worker BEM et test structure MDF : OK")
 
 
 if __name__ == "__main__":
