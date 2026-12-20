@@ -11,8 +11,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install system libraries
@@ -26,4 +26,4 @@ jobs:
       - name: Smoke test Qt
         env:
           QT_QPA_PLATFORM: offscreen
-        run: PYTHONPATH=src python -c "from PySide6.QtWidgets import QApplication; from enceinte_acoustique.app import MainWindow; application = QApplication([]); window = MainWindow(); window.close()"
+        run: PYTHONPATH=src python tests/qt_smoke.py
