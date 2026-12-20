@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -23,8 +24,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .fem import compute_modes, compute_pressure, write_pressure_csv
 from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D
-from .mesh import MeshResult, generate_mesh
+from .mesh import MeshResult, generate_mesh, generate_mesh_data
 
 
 class GeometryPreview(QWidget):
@@ -145,17 +147,72 @@ class MeshThread(QThread):
             self.succeeded.emit(result)
 
 
+class FemThread(QThread):
+    succeeded = Signal(object)
+    failed = Signal(str)
+
+    def __init__(
+        self,
+        geometry: Geometry,
+        mesh_size: float,
+        operation: str,
+        mode_count: int,
+        frequency: float,
+        loss_factor: float,
+        sound_speed: float,
+        source_point: tuple[float, float, float],
+        output_path: Path | None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.geometry = geometry
+        self.mesh_size = mesh_size
+        self.operation = operation
+        self.mode_count = mode_count
+        self.frequency = frequency
+        self.loss_factor = loss_factor
+        self.sound_speed = sound_speed
+        self.source_point = source_point
+        self.output_path = output_path
+
+    def run(self) -> None:
+        try:
+            mesh = generate_mesh_data(self.geometry, self.mesh_size)
+            if self.operation == "modes":
+                result = compute_modes(
+                    mesh,
+                    speed_of_sound=self.sound_speed,
+                    mode_count=self.mode_count,
+                )
+            else:
+                pressure = compute_pressure(
+                    mesh,
+                    frequency_hz=self.frequency,
+                    source_point=self.source_point,
+                    speed_of_sound=self.sound_speed,
+                    loss_factor=self.loss_factor,
+                )
+                output_path = write_pressure_csv(mesh, pressure, self.output_path)
+                result = (pressure, output_path)
+        except Exception as error:
+            self.failed.emit(str(error))
+        else:
+            self.succeeded.emit(result)
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Enceinte acoustique — Géométrie et maillage")
-        self.resize(1100, 700)
+        self.setWindowTitle("Enceinte acoustique — Géométrie, maillage et FEM intérieure")
+        self.resize(1100, 820)
         self._mesh_thread: MeshThread | None = None
+        self._fem_thread: FemThread | None = None
         central = QWidget()
         layout = QHBoxLayout(central)
         controls_layout = QVBoxLayout()
         information = QLabel(
-            "Phase 1 : géométrie et maillage 3D. Toutes les dimensions sont en mètres."
+            "Phases 1 et 2 : géométrie, maillage et acoustique intérieure. "
+            "Les dimensions sont en mètres."
         )
         information.setWordWrap(True)
         controls_layout.addWidget(information)
@@ -178,6 +235,39 @@ class MainWindow(QMainWindow):
         self.mesh_button = QPushButton("Générer le maillage…")
         self.mesh_button.clicked.connect(self.generate_mesh_file)
         preview_layout.addWidget(self.mesh_button)
+
+        self.mode_count_spin = QSpinBox()
+        self.mode_count_spin.setRange(1, 20)
+        self.mode_count_spin.setValue(6)
+        self.frequency_spin = QDoubleSpinBox()
+        self.frequency_spin.setRange(0.001, 20000.0)
+        self.frequency_spin.setDecimals(1)
+        self.frequency_spin.setSingleStep(10.0)
+        self.frequency_spin.setSuffix(" Hz")
+        self.frequency_spin.setValue(100.0)
+        self.loss_spin = QDoubleSpinBox()
+        self.loss_spin.setRange(0.0, 1.0)
+        self.loss_spin.setDecimals(3)
+        self.loss_spin.setSingleStep(0.01)
+        self.loss_spin.setValue(0.01)
+        self.sound_speed_spin = QDoubleSpinBox()
+        self.sound_speed_spin.setRange(100.0, 500.0)
+        self.sound_speed_spin.setDecimals(1)
+        self.sound_speed_spin.setSuffix(" m/s")
+        self.sound_speed_spin.setValue(343.0)
+        fem_form = QFormLayout()
+        fem_form.addRow("Nombre de modes", self.mode_count_spin)
+        fem_form.addRow("Fréquence", self.frequency_spin)
+        fem_form.addRow("Amortissement", self.loss_spin)
+        fem_form.addRow("Vitesse du son", self.sound_speed_spin)
+        preview_layout.addWidget(QLabel("Acoustique intérieure — phase 2"))
+        preview_layout.addLayout(fem_form)
+        self.modes_button = QPushButton("Calculer les modes FEM…")
+        self.modes_button.clicked.connect(self.calculate_modes)
+        preview_layout.addWidget(self.modes_button)
+        self.pressure_button = QPushButton("Calculer la pression FEM…")
+        self.pressure_button.clicked.connect(self.calculate_pressure)
+        preview_layout.addWidget(self.pressure_button)
         layout.addLayout(preview_layout, 2)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Dimensions en mètres.")
@@ -277,6 +367,23 @@ class MainWindow(QMainWindow):
             points.append(Point2D(x, y))
         return ExtrudedProfileGeometry(tuple(points), self.extrusion_height.value())
 
+    @staticmethod
+    def _geometry_center(geometry: Geometry) -> tuple[float, float, float]:
+        if isinstance(geometry, BoxGeometry):
+            return geometry.length / 2.0, geometry.width / 2.0, geometry.height / 2.0
+        count = len(geometry.points)
+        return (
+            sum(point.x for point in geometry.points) / count,
+            sum(point.y for point in geometry.points) / count,
+            geometry.height / 2.0,
+        )
+
+    def _set_tasks_enabled(self, enabled: bool) -> None:
+        self.preview_button.setEnabled(enabled)
+        self.mesh_button.setEnabled(enabled)
+        self.modes_button.setEnabled(enabled)
+        self.pressure_button.setEnabled(enabled)
+
     def show_preview(self) -> None:
         try:
             geometry = self.current_geometry()
@@ -303,8 +410,7 @@ class MainWindow(QMainWindow):
         destination = Path(path)
         if destination.suffix.lower() != ".msh":
             destination = destination.with_suffix(".msh")
-        self.preview_button.setEnabled(False)
-        self.mesh_button.setEnabled(False)
+        self._set_tasks_enabled(False)
         self.statusBar().showMessage("Génération du maillage…")
         self._mesh_thread = MeshThread(geometry, destination, self.mesh_size.value(), self)
         self._mesh_thread.succeeded.connect(self._mesh_succeeded)
@@ -323,16 +429,88 @@ class MainWindow(QMainWindow):
         QMessageBox.critical(self, "Erreur de maillage", message)
 
     def _mesh_thread_finished(self) -> None:
-        self.preview_button.setEnabled(True)
-        self.mesh_button.setEnabled(True)
+        self._set_tasks_enabled(True)
         thread = self._mesh_thread
         self._mesh_thread = None
+        if thread is not None:
+            thread.deleteLater()
+
+    def calculate_modes(self) -> None:
+        try:
+            geometry = self.current_geometry()
+        except ValueError as error:
+            QMessageBox.warning(self, "Géométrie invalide", str(error))
+            return
+        self._start_fem(geometry, "modes")
+
+    def calculate_pressure(self) -> None:
+        try:
+            geometry = self.current_geometry()
+        except ValueError as error:
+            QMessageBox.warning(self, "Géométrie invalide", str(error))
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Enregistrer la pression intérieure",
+            "pression.csv",
+            "Fichiers CSV (*.csv)",
+        )
+        if not path:
+            return
+        destination = Path(path)
+        if destination.suffix.lower() != ".csv":
+            destination = destination.with_suffix(".csv")
+        self._start_fem(geometry, "pressure", destination)
+
+    def _start_fem(self, geometry: Geometry, operation: str, output_path: Path | None = None) -> None:
+        self._set_tasks_enabled(False)
+        self.statusBar().showMessage("Calcul FEM intérieur…")
+        self._fem_thread = FemThread(
+            geometry=geometry,
+            mesh_size=self.mesh_size.value(),
+            operation=operation,
+            mode_count=self.mode_count_spin.value(),
+            frequency=self.frequency_spin.value(),
+            loss_factor=self.loss_spin.value(),
+            sound_speed=self.sound_speed_spin.value(),
+            source_point=self._geometry_center(geometry),
+            output_path=output_path,
+            parent=self,
+        )
+        self._fem_thread.succeeded.connect(self._fem_succeeded)
+        self._fem_thread.failed.connect(self._fem_failed)
+        self._fem_thread.finished.connect(self._fem_thread_finished)
+        self._fem_thread.start()
+
+    def _fem_succeeded(self, result) -> None:
+        if isinstance(result, list):
+            lines = [
+                f"Mode {mode.index} : {mode.frequency_hz:.2f} Hz" for mode in result
+            ]
+            self.statusBar().showMessage(f"{len(result)} modes acoustiques calculés.")
+            QMessageBox.information(self, "Modes acoustiques intérieurs", "\n".join(lines))
+        else:
+            pressure, output_path = result
+            self.statusBar().showMessage(
+                f"Pression normalisée maximale : {pressure.max_pressure:.6g} — {output_path}"
+            )
+
+    def _fem_failed(self, message: str) -> None:
+        self.statusBar().showMessage("Échec du calcul FEM intérieur.")
+        QMessageBox.critical(self, "Erreur FEM", message)
+
+    def _fem_thread_finished(self) -> None:
+        self._set_tasks_enabled(True)
+        thread = self._fem_thread
+        self._fem_thread = None
         if thread is not None:
             thread.deleteLater()
 
     def closeEvent(self, event) -> None:
         if self._mesh_thread is not None and self._mesh_thread.isRunning():
             self._mesh_thread.wait()
+        if self._fem_thread is not None and self._fem_thread.isRunning():
+            self._fem_thread.wait()
         super().closeEvent(event)
 
 

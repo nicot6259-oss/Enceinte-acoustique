@@ -12,7 +12,18 @@ La première version permet de :
 - visualiser un aperçu filaire ;
 - générer et enregistrer un maillage 3D au format Gmsh `.msh`.
 
-Toutes les dimensions sont exprimées en mètres. Les points d’un profil doivent être ordonnés le long de son contour, sans auto-intersection. Le maillage représente le volume de la géométrie ; l’épaisseur des parois et le couplage vibroacoustique seront ajoutés dans les phases suivantes.
+Toutes les dimensions sont exprimées en mètres. Les points d’un profil doivent être ordonnés le long de son contour, sans auto-intersection. Le maillage représente le volume de la géométrie.
+
+## Phase 2 — FEM acoustique intérieure
+
+La phase 2 ajoute une FEM tétraédrique P1 pour une cavité fermée à parois rigides :
+
+- calcul des modes propres acoustiques et de leurs fréquences ;
+- prise en compte de la vitesse du son et du nombre de modes demandés ;
+- calcul d’une réponse harmonique amortie à une source ponctuelle placée au centre de la géométrie ;
+- export de la pression intérieure normalisée dans un fichier CSV avec coordonnées, amplitude et phase.
+
+La condition aux limites de paroi rigide est naturelle dans la formulation FEM. Le mode statique à 0 Hz est inclus dans les résultats. La pression est normalisée : la calibration absolue avec un haut-parleur nécessite le modèle du pilote prévu dans la phase 5. Les vibrations des parois et le couplage intérieur/extérieur ne sont pas encore inclus.
 
 ## Installation
 
@@ -25,15 +36,16 @@ python3 -m pip install -e .
 enceinte-acoustique
 ```
 
-Sous Windows, activez l’environnement avec `.venv\Scripts\activate`.
+Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linux, Gmsh et Qt peuvent nécessiter des bibliothèques système ; le workflow CI les installe explicitement.
 
 ## Utilisation
 
 1. Choisissez **Boîte paramétrique** ou **Profil extrudé**.
 2. Renseignez les dimensions ou les coordonnées des points.
 3. Cliquez sur **Aperçu géométrie** pour contrôler la forme et le volume.
-4. Réglez la taille de maille, puis cliquez sur **Générer le maillage…**.
-5. Choisissez le fichier `.msh` de destination.
+4. Réglez la taille de maille, puis cliquez sur **Générer le maillage…** pour enregistrer un fichier `.msh`.
+5. Pour les modes intérieurs, réglez le nombre de modes et la vitesse du son, puis cliquez sur **Calculer les modes FEM…**.
+6. Pour la pression intérieure, réglez la fréquence et l’amortissement, cliquez sur **Calculer la pression FEM…**, puis choisissez le fichier CSV de destination.
 
 ## Tests
 
@@ -41,11 +53,12 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`.
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Les tests de maillage sont ignorés si Gmsh n’est pas installé.
+Les tests de maillage et de FEM sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique des modes d’une cavité rectangulaire à parois rigides.
 
 ## Feuille de route
 
-- **Phase 2** : FEM pour les modes et la pression acoustique intérieure.
+- **Phase 1** : géométrie et maillage — livrée.
+- **Phase 2** : FEM intérieure pour les modes et la pression — livrée.
 - **Phase 3** : BEM pour le rayonnement et la directivité extérieurs.
 - **Phase 4** : import CAO STL/STEP.
 - **Phase 5** : couplage vibroacoustique avec vibrations des parois et modèle du haut-parleur.

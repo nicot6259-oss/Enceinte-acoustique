@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
@@ -13,6 +14,21 @@ class MeshResult:
     volume_element_count: int
     surface_element_count: int
     output_path: Path
+
+
+@dataclass(frozen=True)
+class MeshData:
+    nodes: tuple[tuple[float, float, float], ...]
+    tetrahedra: tuple[tuple[int, int, int, int], ...]
+    surface_triangles: tuple[tuple[int, int, int], ...]
+
+    @property
+    def node_count(self) -> int:
+        return len(self.nodes)
+
+    @property
+    def tetrahedron_count(self) -> int:
+        return len(self.tetrahedra)
 
 
 def _add_extruded_profile(gmsh, geometry: ExtrudedProfileGeometry, mesh_size: float) -> None:
@@ -32,11 +48,7 @@ def _add_extruded_profile(gmsh, geometry: ExtrudedProfileGeometry, mesh_size: fl
     gmsh.model.geo.extrude([(2, surface)], 0.0, 0.0, geometry.height)
 
 
-def generate_mesh(
-    geometry: Geometry,
-    output_path: str | Path,
-    mesh_size: float = 0.05,
-) -> MeshResult:
+def _validate_geometry_and_size(geometry: Geometry, mesh_size: float) -> float:
     if not isinstance(geometry, (BoxGeometry, ExtrudedProfileGeometry)):
         raise TypeError("Type de géométrie non pris en charge.")
     try:
@@ -45,17 +57,23 @@ def generate_mesh(
         raise ValueError("La taille de maille doit être un nombre.") from None
     if not isfinite(size) or size <= 0:
         raise ValueError("La taille de maille doit être strictement positive et finie.")
-    destination = Path(output_path)
-    if destination.suffix.lower() != ".msh":
-        raise ValueError("Le fichier de maillage doit avoir l’extension .msh.")
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    return size
+
+
+def _import_gmsh():
     try:
         import gmsh
     except ImportError:
         raise RuntimeError(
             "Gmsh est requis pour générer le maillage. Installez les dépendances du projet."
         ) from None
+    return gmsh
 
+
+@contextmanager
+def _meshed_model(geometry: Geometry, mesh_size: float):
+    size = _validate_geometry_and_size(geometry, mesh_size)
+    gmsh = _import_gmsh()
     gmsh.initialize()
     try:
         gmsh.option.setNumber("General.Terminal", 0)
@@ -76,6 +94,55 @@ def generate_mesh(
         gmsh.option.setNumber("Mesh.MeshSizeMin", size)
         gmsh.option.setNumber("Mesh.MeshSizeMax", size)
         gmsh.model.mesh.generate(3)
+        yield gmsh
+    finally:
+        gmsh.finalize()
+
+
+def _extract_elements(gmsh, dimension: int, element_type: int, nodes_per_element: int, index_by_tag: dict[int, int]):
+    element_types, _, element_node_tags = gmsh.model.mesh.getElements(dimension)
+    elements = []
+    for current_type, tags in zip(element_types, element_node_tags):
+        if int(current_type) != element_type:
+            continue
+        flat_tags = [int(tag) for tag in tags]
+        for start in range(0, len(flat_tags), nodes_per_element):
+            elements.append(
+                tuple(index_by_tag[tag] for tag in flat_tags[start : start + nodes_per_element])
+            )
+    return tuple(elements)
+
+
+def generate_mesh_data(geometry: Geometry, mesh_size: float = 0.05) -> MeshData:
+    with _meshed_model(geometry, mesh_size) as gmsh:
+        node_tags, coordinates, _ = gmsh.model.mesh.getNodes()
+        index_by_tag = {int(tag): index for index, tag in enumerate(node_tags)}
+        nodes = tuple(
+            (
+                float(coordinates[3 * index]),
+                float(coordinates[3 * index + 1]),
+                float(coordinates[3 * index + 2]),
+            )
+            for index in range(len(node_tags))
+        )
+        tetrahedra = _extract_elements(gmsh, 3, 4, 4, index_by_tag)
+        if not tetrahedra:
+            raise RuntimeError("Le maillage ne contient pas de tétraèdres à quatre nœuds.")
+        surface_triangles = _extract_elements(gmsh, 2, 2, 3, index_by_tag)
+        return MeshData(nodes, tetrahedra, surface_triangles)
+
+
+def generate_mesh(
+    geometry: Geometry,
+    output_path: str | Path,
+    mesh_size: float = 0.05,
+) -> MeshResult:
+    size = _validate_geometry_and_size(geometry, mesh_size)
+    destination = Path(output_path)
+    if destination.suffix.lower() != ".msh":
+        raise ValueError("Le fichier de maillage doit avoir l’extension .msh.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with _meshed_model(geometry, size) as gmsh:
         gmsh.write(str(destination))
         node_tags, _, _ = gmsh.model.mesh.getNodes()
         _, volume_tags, _ = gmsh.model.mesh.getElements(3)
@@ -86,5 +153,3 @@ def generate_mesh(
             surface_element_count=sum(len(tags) for tags in surface_tags),
             output_path=destination,
         )
-    finally:
-        gmsh.finalize()
