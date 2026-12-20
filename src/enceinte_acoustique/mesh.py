@@ -74,7 +74,7 @@ def _import_gmsh():
 def _meshed_model(geometry: Geometry, mesh_size: float):
     size = _validate_geometry_and_size(geometry, mesh_size)
     gmsh = _import_gmsh()
-    gmsh.initialize()
+    gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("enceinte")

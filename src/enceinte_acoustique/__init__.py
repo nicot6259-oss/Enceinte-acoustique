@@ -79,4 +79,4 @@ __all__ = [
     "write_pressure_csv",
 ]
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"

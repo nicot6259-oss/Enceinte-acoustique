@@ -120,6 +120,10 @@ La bibliothèque Python `enceinte_acoustique.materials` fournit des propriétés
 
 Chaque matériau contient aussi un coefficient de Poisson et un facteur de perte indicatif. Ces valeurs sont des ordres de grandeur pour la conception ; le bois est anisotrope et les propriétés réelles doivent être vérifiées auprès du fabricant.
 
+## Dépannage Windows
+
+Si vous voyez `signal only work in main thread of main interpreter`, mettez le projet à jour avec `python -m pip install -e .`. Gmsh est initialisé avec `interruptible=False` pour autoriser les calculs dans les threads de l’interface.
+
 ## Feuille de route
 
 - **Phase 1** : géométrie et maillage — livrée.

@@ -26,7 +26,7 @@ class StepMeshTests(unittest.TestCase):
             step_path = Path(directory) / "box.step"
             import gmsh
 
-            gmsh.initialize()
+            gmsh.initialize(interruptible=False)
             try:
                 gmsh.option.setNumber("General.Terminal", 0)
                 gmsh.model.occ.addBox(0.0, 0.0, 0.0, 0.4, 0.3, 0.5)

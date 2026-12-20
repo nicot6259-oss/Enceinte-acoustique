@@ -11,7 +11,7 @@ def step_bounds(path: str | Path) -> tuple[tuple[float, float, float], tuple[flo
         import gmsh
     except ImportError:
         raise RuntimeError("Gmsh est requis pour importer un fichier STEP.") from None
-    gmsh.initialize()
+    gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("step_bounds")
