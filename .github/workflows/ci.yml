@@ -26,4 +26,4 @@ jobs:
       - name: Smoke test Qt
         env:
           QT_QPA_PLATFORM: offscreen
-        run: PYTHONPATH=src python -c "from PySide6.QtWidgets import QApplication; from enceinte_acoustique.app import MainWindow; application = QApplication([]); window = MainWindow(); window.close()"
+        run: PYTHONPATH=src python tests/qt_smoke.py

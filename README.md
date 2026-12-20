@@ -25,6 +25,15 @@ La phase 2 ajoute une FEM tétraédrique P1 pour une cavité fermée à parois r
 
 La condition aux limites de paroi rigide est naturelle dans la formulation FEM. Le mode statique à 0 Hz est inclus dans les résultats. La pression est normalisée : la calibration absolue avec un haut-parleur nécessite le modèle du pilote prévu dans la phase 4. Les vibrations des parois et le couplage intérieur/extérieur seront traités dans la phase 6.
 
+## Phase 3 — visualisation des modes
+
+La phase 3 ajoute une fenêtre de visualisation des formes modales :
+
+- calcul et normalisation des vecteurs propres ;
+- sélection du mode et de l’orientation du plan de coupe X, Y ou Z ;
+- curseur pour déplacer dynamiquement le plan dans la géométrie ;
+- affichage des triangles de coupe avec une échelle bleu-blanc-rouge pour la pression normalisée.
+
 ## Installation
 
 Python 3.11 ou supérieur est requis.
@@ -46,6 +55,7 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 4. Réglez la taille de maille, puis cliquez sur **Générer le maillage…** pour enregistrer un fichier `.msh`.
 5. Pour les modes intérieurs, réglez le nombre de modes et la vitesse du son, puis cliquez sur **Calculer les modes FEM…**.
 6. Pour la pression intérieure, réglez la fréquence et l’amortissement, cliquez sur **Calculer la pression FEM…**, puis choisissez le fichier CSV de destination.
+7. Pour visualiser un mode, cliquez sur **Visualiser les modes en coupes…**, choisissez le mode et l’axe, puis déplacez le curseur de position.
 
 ## Tests
 
@@ -53,13 +63,13 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Les tests de maillage et de FEM sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique des modes d’une cavité rectangulaire à parois rigides.
+Les tests de maillage, de FEM et de coupes sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique des modes d’une cavité rectangulaire à parois rigides.
 
 ## Feuille de route
 
 - **Phase 1** : géométrie et maillage — livrée.
 - **Phase 2** : FEM intérieure pour les modes et la pression — livrée.
-- **Phase 3** : visualisation des modes avec des plans de coupe mobiles.
+- **Phase 3** : visualisation des modes avec des plans de coupe mobiles — livrée.
 - **Phase 4** : BEM extérieure avec un haut-parleur à cône, sa fréquence de résonance et son amortissement réglables.
 - **Phase 5** : import CAO STEP, avec une géométrie conçue dans un logiciel libre.
 - **Phase 6** : couplage vibroacoustique et visualisation dynamique simultanée des résultats FEM intérieurs et BEM extérieurs sur des coupes.

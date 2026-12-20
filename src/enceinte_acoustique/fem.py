@@ -36,6 +36,7 @@ class AcousticMode:
     index: int
     eigenvalue: float
     frequency_hz: float
+    mode_shape: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,7 @@ def compute_modes(
     mesh: MeshData,
     speed_of_sound: float = 343.0,
     mode_count: int = 6,
+    with_shapes: bool = False,
 ) -> list[AcousticMode]:
     sound_speed = _positive_finite("vitesse du son", speed_of_sound)
     if not isinstance(mode_count, int) or mode_count < 1:
@@ -118,32 +120,53 @@ def compute_modes(
     count = min(mode_count, node_count)
 
     if node_count <= 250 or count >= node_count - 1:
-        eigenvalues = eigh(
+        result = eigh(
             matrices.stiffness.toarray(),
             matrices.mass.toarray(),
-            eigvals_only=True,
+            eigvals_only=not with_shapes,
         )
     else:
-        eigenvalues = eigsh(
+        result = eigsh(
             matrices.stiffness,
             k=count,
             M=matrices.mass,
             sigma=-1e-8,
             which="LM",
-            return_eigenvectors=False,
+            return_eigenvectors=with_shapes,
         )
 
-    eigenvalues = np.sort(np.asarray(eigenvalues, dtype=float))
+    if with_shapes:
+        eigenvalues, eigenvectors = result
+        order = np.argsort(eigenvalues)
+        eigenvalues = np.asarray(eigenvalues, dtype=float)[order]
+        eigenvectors = eigenvectors[:, order]
+    else:
+        eigenvalues = np.sort(np.asarray(result, dtype=float))
+        eigenvectors = None
+
     scale = max(1.0, float(np.max(np.abs(eigenvalues))))
     if np.any(eigenvalues < -1e-6 * scale):
         raise RuntimeError("Le solveur propre a produit des valeurs propres négatives.")
     eigenvalues = np.where(np.abs(eigenvalues) < 1e-8 * scale, 0.0, eigenvalues)
     selected = eigenvalues[:count]
+    selected_shapes = None
+    if eigenvectors is not None:
+        selected_shapes = eigenvectors[:, :count].copy()
+        for index in range(count):
+            shape = selected_shapes[:, index]
+            pivot = int(np.argmax(np.abs(shape)))
+            if shape[pivot] < 0:
+                shape *= -1.0
+            maximum = float(np.max(np.abs(shape)))
+            if maximum > 0:
+                shape /= maximum
+
     return [
         AcousticMode(
             index=index,
             eigenvalue=float(value),
             frequency_hz=float(sound_speed * np.sqrt(max(value, 0.0)) / (2.0 * pi)),
+            mode_shape=None if selected_shapes is None else selected_shapes[:, index].copy(),
         )
         for index, value in enumerate(selected)
     ]

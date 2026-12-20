@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from .fem import compute_modes, compute_pressure, write_pressure_csv
 from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D
 from .mesh import MeshResult, generate_mesh, generate_mesh_data
+from .visualization import ModeVisualizationDialog
 
 
 class GeometryPreview(QWidget):
@@ -179,11 +180,20 @@ class FemThread(QThread):
         try:
             mesh = generate_mesh_data(self.geometry, self.mesh_size)
             if self.operation == "modes":
-                result = compute_modes(
+                modes = compute_modes(
                     mesh,
                     speed_of_sound=self.sound_speed,
                     mode_count=self.mode_count,
                 )
+                result = ("modes", modes)
+            elif self.operation == "shapes":
+                modes = compute_modes(
+                    mesh,
+                    speed_of_sound=self.sound_speed,
+                    mode_count=self.mode_count,
+                    with_shapes=True,
+                )
+                result = ("shapes", mesh, modes)
             else:
                 pressure = compute_pressure(
                     mesh,
@@ -193,7 +203,7 @@ class FemThread(QThread):
                     loss_factor=self.loss_factor,
                 )
                 output_path = write_pressure_csv(mesh, pressure, self.output_path)
-                result = (pressure, output_path)
+                result = ("pressure", pressure, output_path)
         except Exception as error:
             self.failed.emit(str(error))
         else:
@@ -204,14 +214,14 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Enceinte acoustique — Géométrie, maillage et FEM intérieure")
-        self.resize(1100, 820)
+        self.resize(1100, 860)
         self._mesh_thread: MeshThread | None = None
         self._fem_thread: FemThread | None = None
         central = QWidget()
         layout = QHBoxLayout(central)
         controls_layout = QVBoxLayout()
         information = QLabel(
-            "Phases 1 et 2 : géométrie, maillage et acoustique intérieure. "
+            "Phases 1 à 3 : géométrie, maillage, acoustique intérieure et visualisation des modes. "
             "Les dimensions sont en mètres."
         )
         information.setWordWrap(True)
@@ -265,6 +275,9 @@ class MainWindow(QMainWindow):
         self.modes_button = QPushButton("Calculer les modes FEM…")
         self.modes_button.clicked.connect(self.calculate_modes)
         preview_layout.addWidget(self.modes_button)
+        self.visualize_button = QPushButton("Visualiser les modes en coupes…")
+        self.visualize_button.clicked.connect(self.visualize_modes)
+        preview_layout.addWidget(self.visualize_button)
         self.pressure_button = QPushButton("Calculer la pression FEM…")
         self.pressure_button.clicked.connect(self.calculate_pressure)
         preview_layout.addWidget(self.pressure_button)
@@ -382,6 +395,7 @@ class MainWindow(QMainWindow):
         self.preview_button.setEnabled(enabled)
         self.mesh_button.setEnabled(enabled)
         self.modes_button.setEnabled(enabled)
+        self.visualize_button.setEnabled(enabled)
         self.pressure_button.setEnabled(enabled)
 
     def show_preview(self) -> None:
@@ -443,6 +457,14 @@ class MainWindow(QMainWindow):
             return
         self._start_fem(geometry, "modes")
 
+    def visualize_modes(self) -> None:
+        try:
+            geometry = self.current_geometry()
+        except ValueError as error:
+            QMessageBox.warning(self, "Géométrie invalide", str(error))
+            return
+        self._start_fem(geometry, "shapes")
+
     def calculate_pressure(self) -> None:
         try:
             geometry = self.current_geometry()
@@ -483,14 +505,22 @@ class MainWindow(QMainWindow):
         self._fem_thread.start()
 
     def _fem_succeeded(self, result) -> None:
-        if isinstance(result, list):
+        kind = result[0]
+        if kind == "modes":
+            modes = result[1]
             lines = [
-                f"Mode {mode.index} : {mode.frequency_hz:.2f} Hz" for mode in result
+                f"Mode {mode.index} : {mode.frequency_hz:.2f} Hz" for mode in modes
             ]
-            self.statusBar().showMessage(f"{len(result)} modes acoustiques calculés.")
+            self.statusBar().showMessage(f"{len(modes)} modes acoustiques calculés.")
             QMessageBox.information(self, "Modes acoustiques intérieurs", "\n".join(lines))
+        elif kind == "shapes":
+            _, mesh, modes = result
+            self.statusBar().showMessage("Ouverture de la visualisation des modes.")
+            dialog = ModeVisualizationDialog(mesh, modes, self)
+            dialog.exec()
+            dialog.deleteLater()
         else:
-            pressure, output_path = result
+            _, pressure, output_path = result
             self.statusBar().showMessage(
                 f"Pression normalisée maximale : {pressure.max_pressure:.6g} — {output_path}"
             )
