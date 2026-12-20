@@ -28,6 +28,7 @@ from .fem import compute_modes, compute_pressure, write_pressure_csv
 from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D
 from .mesh import MeshResult, generate_mesh, generate_mesh_data
 from .visualization import ModeVisualizationDialog
+from .bem_gui import BEMDialog
 
 
 class GeometryPreview(QWidget):
@@ -221,7 +222,7 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(central)
         controls_layout = QVBoxLayout()
         information = QLabel(
-            "Phases 1 à 3 : géométrie, maillage, acoustique intérieure et visualisation des modes. "
+            "Phases 1 à 4 : géométrie, maillage, FEM intérieure, visualisation et BEM externe. "
             "Les dimensions sont en mètres."
         )
         information.setWordWrap(True)
@@ -281,6 +282,9 @@ class MainWindow(QMainWindow):
         self.pressure_button = QPushButton("Calculer la pression FEM…")
         self.pressure_button.clicked.connect(self.calculate_pressure)
         preview_layout.addWidget(self.pressure_button)
+        self.bem_button = QPushButton("Calculer le rayonnement BEM…")
+        self.bem_button.clicked.connect(self.calculate_bem)
+        preview_layout.addWidget(self.bem_button)
         layout.addLayout(preview_layout, 2)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Dimensions en mètres.")
@@ -397,6 +401,7 @@ class MainWindow(QMainWindow):
         self.modes_button.setEnabled(enabled)
         self.visualize_button.setEnabled(enabled)
         self.pressure_button.setEnabled(enabled)
+        self.bem_button.setEnabled(enabled)
 
     def show_preview(self) -> None:
         try:
@@ -483,6 +488,22 @@ class MainWindow(QMainWindow):
         if destination.suffix.lower() != ".csv":
             destination = destination.with_suffix(".csv")
         self._start_fem(geometry, "pressure", destination)
+
+    def calculate_bem(self) -> None:
+        try:
+            geometry = self.current_geometry()
+        except ValueError as error:
+            QMessageBox.warning(self, "Géométrie invalide", str(error))
+            return
+        dialog = BEMDialog(
+            geometry,
+            self.mesh_size.value(),
+            self.sound_speed_spin.value(),
+            self.frequency_spin.value(),
+            self,
+        )
+        dialog.exec()
+        dialog.deleteLater()
 
     def _start_fem(self, geometry: Geometry, operation: str, output_path: Path | None = None) -> None:
         self._set_tasks_enabled(False)

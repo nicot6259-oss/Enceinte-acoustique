@@ -1,3 +1,16 @@
+from .bem import (
+    BEMResult,
+    BEMSurface,
+    DirectivityResult,
+    DriverModel,
+    compute_directivity,
+    cone_velocity,
+    evaluate_bem_field,
+    solve_bem,
+    solve_bem_surface,
+    surface_from_mesh,
+    write_directivity_csv,
+)
 from .fem import (
     AcousticMode,
     FEMatrices,
@@ -13,7 +26,11 @@ from .slices import PlanarSlice, SliceTriangle, axis_bounds, extract_planar_slic
 
 __all__ = [
     "AcousticMode",
+    "BEMResult",
+    "BEMSurface",
     "BoxGeometry",
+    "DirectivityResult",
+    "DriverModel",
     "ExtrudedProfileGeometry",
     "FEMatrices",
     "Geometry",
@@ -25,12 +42,19 @@ __all__ = [
     "SliceTriangle",
     "assemble_fem_matrices",
     "axis_bounds",
+    "compute_directivity",
     "compute_modes",
     "compute_pressure",
+    "cone_velocity",
+    "evaluate_bem_field",
     "extract_planar_slice",
     "generate_mesh",
     "generate_mesh_data",
+    "solve_bem",
+    "solve_bem_surface",
+    "surface_from_mesh",
+    "write_directivity_csv",
     "write_pressure_csv",
 ]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
