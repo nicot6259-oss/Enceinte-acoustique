@@ -71,7 +71,7 @@ Le couplage structure–acoustique complet et la visualisation combinée FEM/BEM
 
 ## Unités
 
-L’interface affiche les dimensions en **millimètres**, et les coordonnées des fichiers CSV de pression sont aussi exprimées en mm. Les calculs physiques restent en **unités SI** — mètres, secondes, kilogrammes — pour garantir la cohérence de la FEM, de la BEM et de la structure. Les fichiers de maillage `.msh` sont générés en mètres.
+L’interface affiche les dimensions en **millimètres**, et les coordonnées des fichiers CSV de pression sont aussi exprimées en mm. Les calculs physiques restent en **unités SI** — mètres, secondes, kilogrammes — pour garantir la cohérence de la FEM, de la BEM et de la structure. Les fichiers de maillage `.msh` sont générés en mètres. Les fichiers STEP sont importés par OpenCascade en mm, puis normalisés en mètres avant le maillage et les simulations.
 
 ## Installation
 

@@ -15,7 +15,8 @@ def step_bounds(path: str | Path) -> tuple[tuple[float, float, float], tuple[flo
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("step_bounds")
-        gmsh.model.occ.importShapes(str(geometry.file_path))
+        entities = gmsh.model.occ.importShapes(str(geometry.file_path))
+        gmsh.model.occ.dilate(entities, 0.0, 0.0, 0.0, 0.001, 0.001, 0.001)
         gmsh.model.occ.synchronize()
         entities = gmsh.model.getEntities()
         if not entities:

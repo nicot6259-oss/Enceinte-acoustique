@@ -29,7 +29,7 @@ class StepMeshTests(unittest.TestCase):
             gmsh.initialize(interruptible=False)
             try:
                 gmsh.option.setNumber("General.Terminal", 0)
-                gmsh.model.occ.addBox(0.0, 0.0, 0.0, 0.4, 0.3, 0.5)
+                gmsh.model.occ.addBox(0.0, 0.0, 0.0, 400.0, 300.0, 500.0)
                 gmsh.model.occ.synchronize()
                 gmsh.write(str(step_path))
             finally:
@@ -37,8 +37,13 @@ class StepMeshTests(unittest.TestCase):
 
             geometry = load_step_geometry(step_path)
             self.assertIsNotNone(geometry.bounds)
+            minimum, maximum = geometry.bounds
+            self.assertAlmostEqual(maximum[0], 0.4, places=5)
+            self.assertAlmostEqual(maximum[1], 0.3, places=5)
+            self.assertAlmostEqual(maximum[2], 0.5, places=5)
             self.assertAlmostEqual(geometry.volume(), 0.06, places=5)
             mesh = generate_mesh_data(geometry, 0.15)
+            self.assertAlmostEqual(max(node[0] for node in mesh.nodes), 0.4, places=3)
             self.assertGreater(mesh.node_count, 0)
             self.assertGreater(mesh.tetrahedron_count, 0)
             self.assertGreater(len(mesh.surface_triangles), 0)

@@ -112,7 +112,8 @@ def _meshed_model(geometry: Geometry, mesh_size: float):
             gmsh.model.occ.cut([(3, outer)], [(3, inner)])
             gmsh.model.occ.synchronize()
         else:
-            gmsh.model.occ.importShapes(str(geometry.file_path))
+            entities = gmsh.model.occ.importShapes(str(geometry.file_path))
+            gmsh.model.occ.dilate(entities, 0.0, 0.0, 0.0, 0.001, 0.001, 0.001)
             gmsh.model.occ.synchronize()
         gmsh.option.setNumber("Mesh.MeshSizeMin", size)
         gmsh.option.setNumber("Mesh.MeshSizeMax", size)
