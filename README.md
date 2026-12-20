@@ -90,6 +90,23 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 Les tests de maillage, de FEM, de coupes, de BEM et de STEP sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique ; la BEM est validée sur une sphère avec une solution analytique.
 
+## Bibliothèque de matériaux
+
+La bibliothèque Python `enceinte_acoustique.materials` fournit des propriétés en unités SI pour les matériaux courants d’enceinte :
+
+| Clé | Matériau | Densité (kg/m³) | Module d’Young (GPa) |
+|---|---|---:|---:|
+| `mdf` | MDF | 750 | 2,5 |
+| `birch_plywood` | Contreplaqué de bouleau | 650 | 12 |
+| `spruce_solid` | Épicéa massif | 450 | 11 |
+| `pine_solid` | Pin massif | 500 | 10 |
+| `oak_solid` | Chêne massif | 700 | 12 |
+| `particleboard` | Panneau d’aggloméré | 650 | 2,5 |
+| `poplar_plywood` | Contreplaqué de peuplier | 500 | 7 |
+| `aluminum` | Aluminium, à titre de comparaison | 2700 | 70 |
+
+Chaque matériau contient aussi un coefficient de Poisson et un facteur de perte indicatif. Ces valeurs sont des ordres de grandeur pour la conception ; le bois est anisotrope et les propriétés réelles doivent être vérifiées auprès du fabricant.
+
 ## Feuille de route
 
 - **Phase 1** : géométrie et maillage — livrée.

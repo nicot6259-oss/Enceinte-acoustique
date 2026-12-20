@@ -22,6 +22,7 @@ from .fem import (
 )
 from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D, StepGeometry
 from .mesh import MeshData, MeshResult, generate_mesh, generate_mesh_data
+from .materials import MATERIALS, Material, get_material, list_materials
 from .slices import PlanarSlice, SliceTriangle, axis_bounds, extract_planar_slice
 from .step import load_step_geometry, step_bounds
 
@@ -37,6 +38,8 @@ __all__ = [
     "Geometry",
     "MeshData",
     "MeshResult",
+    "MATERIALS",
+    "Material",
     "PlanarSlice",
     "Point2D",
     "PressureResult",
@@ -52,6 +55,8 @@ __all__ = [
     "extract_planar_slice",
     "generate_mesh",
     "generate_mesh_data",
+    "get_material",
+    "list_materials",
     "load_step_geometry",
     "solve_bem",
     "solve_bem_surface",
@@ -61,4 +66,4 @@ __all__ = [
     "write_pressure_csv",
 ]
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
