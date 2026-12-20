@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 
-from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry
+from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, StepGeometry
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ def _add_extruded_profile(gmsh, geometry: ExtrudedProfileGeometry, mesh_size: fl
 
 
 def _validate_geometry_and_size(geometry: Geometry, mesh_size: float) -> float:
-    if not isinstance(geometry, (BoxGeometry, ExtrudedProfileGeometry)):
+    if not isinstance(geometry, (BoxGeometry, ExtrudedProfileGeometry, StepGeometry)):
         raise TypeError("Type de géométrie non pris en charge.")
     try:
         size = float(mesh_size)
@@ -88,9 +88,12 @@ def _meshed_model(geometry: Geometry, mesh_size: float):
                 geometry.height,
             )
             gmsh.model.occ.synchronize()
-        else:
+        elif isinstance(geometry, ExtrudedProfileGeometry):
             _add_extruded_profile(gmsh, geometry, size)
             gmsh.model.geo.synchronize()
+        else:
+            gmsh.model.occ.importShapes(str(geometry.file_path))
+            gmsh.model.occ.synchronize()
         gmsh.option.setNumber("Mesh.MeshSizeMin", size)
         gmsh.option.setNumber("Mesh.MeshSizeMax", size)
         gmsh.model.mesh.generate(3)

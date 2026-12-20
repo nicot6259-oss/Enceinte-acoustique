@@ -46,6 +46,17 @@ La phase 4 ajoute le rayonnement acoustique extérieur par éléments de bord :
 
 Le cône est représenté par un piston équivalent sur la face choisie ; sa géométrie de cône n’est pas maillée. Pour une calibration absolue, utilisez les paramètres constructeur du haut-parleur.
 
+## Phase 5 — import de géométries STEP
+
+La phase 5 ajoute un onglet **Fichier STEP** :
+
+- sélection de fichiers `.step` ou `.stp` ;
+- import CAO via le moteur OpenCascade de Gmsh ;
+- calcul des bounds et aperçu de la boîte englobante ;
+- génération du maillage 3D, puis utilisation dans les simulations FEM et BEM.
+
+La géométrie peut être conçue dans un logiciel libre et exportée au format STEP.
+
 ## Installation
 
 Python 3.11 ou supérieur est requis.
@@ -69,6 +80,7 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 6. Pour la pression intérieure, réglez la fréquence et l’amortissement, cliquez sur **Calculer la pression FEM…**, puis choisissez le fichier CSV de destination.
 7. Pour visualiser un mode, cliquez sur **Visualiser les modes en coupes…**, choisissez le mode et l’axe, puis déplacez le curseur de position.
 8. Pour le rayonnement extérieur, cliquez sur **Calculer le rayonnement BEM…**, réglez le cône équivalent et la fréquence, lancez le calcul, puis exportez la directivité CSV.
+9. Pour utiliser une géométrie externe, ouvrez l’onglet **Fichier STEP**, sélectionnez le fichier `.step` ou `.stp`, puis lancez le maillage ou une simulation.
 
 ## Tests
 
@@ -76,7 +88,7 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Les tests de maillage, de FEM, de coupes et de BEM sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique ; la BEM est validée sur une sphère avec une solution analytique.
+Les tests de maillage, de FEM, de coupes, de BEM et de STEP sont ignorés si Gmsh n’est pas installé. La validation FEM compare les fréquences d’une boîte avec la solution analytique ; la BEM est validée sur une sphère avec une solution analytique.
 
 ## Feuille de route
 
@@ -84,5 +96,5 @@ Les tests de maillage, de FEM, de coupes et de BEM sont ignorés si Gmsh n’est
 - **Phase 2** : FEM intérieure pour les modes et la pression — livrée.
 - **Phase 3** : visualisation des modes avec des plans de coupe mobiles — livrée.
 - **Phase 4** : BEM extérieure avec un haut-parleur à cône, sa fréquence de résonance et son amortissement réglables — livrée.
-- **Phase 5** : import CAO STEP, avec une géométrie conçue dans un logiciel libre.
+- **Phase 5** : import CAO STEP, avec une géométrie conçue dans un logiciel libre — livrée.
 - **Phase 6** : couplage vibroacoustique et visualisation dynamique simultanée des résultats FEM intérieurs et BEM extérieurs sur des coupes.
