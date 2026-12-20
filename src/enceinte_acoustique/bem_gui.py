@@ -25,6 +25,7 @@ from .bem import (
 )
 from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, StepGeometry
 from .mesh import generate_mesh_data
+from .units import mm_to_meters, meters_to_mm
 
 
 class BEMThread(QThread):
@@ -100,15 +101,15 @@ class BEMDialog(QDialog):
         self.side_combo.addItem("Face min", "min")
         self.side_combo.addItem("Face max", "max")
         self.side_combo.setCurrentIndex(1)
-        self.center_u = self._spin(center_x, -1000.0, 1000.0, 3, " m")
-        self.center_v = self._spin(center_y, -1000.0, 1000.0, 3, " m")
-        self.radius = self._spin(default_radius, 0.001, 1000.0, 3, " m")
+        self.center_u = self._length_spin(center_x, -1000.0, 1000.0)
+        self.center_v = self._length_spin(center_y, -1000.0, 1000.0)
+        self.radius = self._length_spin(default_radius, 0.001, 1000.0)
         self.resonance = self._spin(50.0, 0.1, 20000.0, 1, " Hz")
         self.qts = self._spin(0.5, 0.01, 10.0, 2, "")
         self.velocity_scale = self._spin(0.01, 0.0, 1000.0, 6, " m/s/V")
         self.voltage = self._spin(1.0, -1000.0, 1000.0, 2, " V")
         self.frequency = self._spin(frequency, 0.001, 20000.0, 1, " Hz")
-        self.directivity_radius = self._spin(1.0, 0.01, 1000.0, 2, " m")
+        self.directivity_radius = self._length_spin(1.0, 0.01, 1000.0)
 
         form = QFormLayout()
         form.addRow("Axe du haut-parleur", self.axis_combo)
@@ -145,6 +146,16 @@ class BEMDialog(QDialog):
         return spin
 
     @staticmethod
+    def _length_spin(value: float, minimum: float, maximum: float) -> QDoubleSpinBox:
+        spin = QDoubleSpinBox()
+        spin.setRange(meters_to_mm(minimum), meters_to_mm(maximum))
+        spin.setDecimals(1)
+        spin.setSingleStep(10.0)
+        spin.setSuffix(" mm")
+        spin.setValue(meters_to_mm(value))
+        return spin
+
+    @staticmethod
     def _geometry_bounds(geometry: Geometry) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         if isinstance(geometry, BoxGeometry):
             return (0.0, 0.0, 0.0), (geometry.length, geometry.width, geometry.height)
@@ -170,8 +181,8 @@ class BEMDialog(QDialog):
         driver = DriverModel(
             axis=self.axis_combo.currentData(),
             side=self.side_combo.currentData(),
-            center=(self.center_u.value(), self.center_v.value()),
-            radius=self.radius.value(),
+            center=(mm_to_meters(self.center_u.value()), mm_to_meters(self.center_v.value())),
+            radius=mm_to_meters(self.radius.value()),
             resonance_hz=self.resonance.value(),
             qts=self.qts.value(),
             velocity_scale=self.velocity_scale.value(),
@@ -186,7 +197,7 @@ class BEMDialog(QDialog):
             driver,
             self.frequency.value(),
             self.sound_speed,
-            self.directivity_radius.value(),
+            mm_to_meters(self.directivity_radius.value()),
             self,
         )
         self._thread.succeeded.connect(self._succeeded)

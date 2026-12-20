@@ -13,6 +13,10 @@ def main() -> None:
     application = QApplication([])
     window = MainWindow()
     assert window.tabs.count() == 3
+    assert window.length_spin.value() == 400.0
+    assert window.current_geometry().length == 0.4
+    window.tabs.setCurrentIndex(1)
+    assert window.current_geometry().height == 0.5
     window.close()
     thread = FemThread(
         BoxGeometry(0.4, 0.3, 0.5),
@@ -42,6 +46,9 @@ def main() -> None:
     bem_dialog.show()
     assert bem_dialog.axis_combo.currentData() == "z"
     assert bem_dialog.side_combo.currentData() == "max"
+    assert bem_dialog.center_u.value() == 200.0
+    assert bem_dialog.radius.value() == 75.0
+    assert bem_dialog.directivity_radius.value() == 1000.0
     bem_dialog.close()
     driver = DriverModel("z", "max", (0.2, 0.15), 0.075, 50.0, 0.5, 0.01)
     bem_thread = BEMThread(geometry, 0.1, driver, 100.0, 343.0, 1.0)
@@ -52,6 +59,8 @@ def main() -> None:
     structure_dialog = StructureDialog(0.1, 50.0)
     structure_dialog.show()
     assert structure_dialog.material_combo.currentData().key == "mdf"
+    assert structure_dialog.length.value() == 400.0
+    assert structure_dialog.thickness.value() == 15.0
     structure_dialog.close()
     structure_thread = StructureThread(
         HollowBoxGeometry(0.4, 0.3, 0.5, 0.015),

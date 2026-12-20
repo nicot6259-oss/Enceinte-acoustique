@@ -31,6 +31,7 @@ from .visualization import ModeVisualizationDialog
 from .bem_gui import BEMDialog
 from .step import load_step_geometry
 from .structure_gui import StructureDialog
+from .units import mm_to_meters, meters_to_mm
 
 
 class GeometryPreview(QWidget):
@@ -249,7 +250,7 @@ class MainWindow(QMainWindow):
         controls_layout = QVBoxLayout()
         information = QLabel(
             "Géométrie, maillage, FEM, BEM et test de structure d’enceinte. "
-            "Les dimensions sont en mètres."
+            "Dimensions affichées en mm ; calculs en unités SI."
         )
         information.setWordWrap(True)
         controls_layout.addWidget(information)
@@ -317,17 +318,17 @@ class MainWindow(QMainWindow):
         preview_layout.addWidget(self.structure_button)
         layout.addLayout(preview_layout, 2)
         self.setCentralWidget(central)
-        self.statusBar().showMessage("Dimensions en mètres.")
+        self.statusBar().showMessage("Dimensions en mm ; calculs en unités SI.")
         self.show_preview()
 
     @staticmethod
     def _dimension_spin(value: float) -> QDoubleSpinBox:
         spin = QDoubleSpinBox()
-        spin.setRange(0.001, 1000.0)
-        spin.setDecimals(3)
-        spin.setSingleStep(0.01)
-        spin.setSuffix(" m")
-        spin.setValue(value)
+        spin.setRange(1.0, 1000000.0)
+        spin.setDecimals(1)
+        spin.setSingleStep(10.0)
+        spin.setSuffix(" mm")
+        spin.setValue(meters_to_mm(value))
         return spin
 
     def _create_box_tab(self) -> QWidget:
@@ -345,7 +346,7 @@ class MainWindow(QMainWindow):
         tab = QWidget()
         layout = QVBoxLayout(tab)
         self.profile_table = QTableWidget(4, 2)
-        self.profile_table.setHorizontalHeaderLabels(["X (m)", "Y (m)"])
+        self.profile_table.setHorizontalHeaderLabels(["X (mm)", "Y (mm)"])
         self.profile_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         default_points = [
             Point2D(0.0, 0.0),
@@ -405,26 +406,26 @@ class MainWindow(QMainWindow):
         self.step_path_label.setText(str(geometry.file_path))
         minimum, maximum = geometry.bounds
         self.step_bounds_label.setText(
-            f"Bounds : ({minimum[0]:.3f}, {minimum[1]:.3f}, {minimum[2]:.3f}) → "
-            f"({maximum[0]:.3f}, {maximum[1]:.3f}, {maximum[2]:.3f}) m"
+            f"Bounds : ({meters_to_mm(minimum[0]):.1f}, {meters_to_mm(minimum[1]):.1f}, {meters_to_mm(minimum[2]):.1f}) → "
+            f"({meters_to_mm(maximum[0]):.1f}, {meters_to_mm(maximum[1]):.1f}, {meters_to_mm(maximum[2]):.1f}) mm"
         )
         self.show_preview()
 
     def _set_profile_point(self, row: int, point: Point2D) -> None:
-        self.profile_table.setItem(row, 0, QTableWidgetItem(f"{point.x:.3f}"))
-        self.profile_table.setItem(row, 1, QTableWidgetItem(f"{point.y:.3f}"))
+        self.profile_table.setItem(row, 0, QTableWidgetItem(f"{meters_to_mm(point.x):.1f}"))
+        self.profile_table.setItem(row, 1, QTableWidgetItem(f"{meters_to_mm(point.y):.1f}"))
 
     def _add_profile_point(self) -> None:
         row = self.profile_table.rowCount()
         x_item = self.profile_table.item(row - 1, 0) if row else None
         y_item = self.profile_table.item(row - 1, 1) if row else None
         try:
-            x = float(x_item.text().replace(",", ".")) + 0.05 if x_item else 0.0
+            x = float(x_item.text().replace(",", ".")) + 50.0 if x_item else 0.0
             y = float(y_item.text().replace(",", ".")) if y_item else 0.0
         except ValueError:
             x, y = 0.0, 0.0
         self.profile_table.insertRow(row)
-        self._set_profile_point(row, Point2D(x, y))
+        self._set_profile_point(row, Point2D(mm_to_meters(x), mm_to_meters(y)))
 
     def _remove_profile_point(self) -> None:
         row = self.profile_table.currentRow()
@@ -434,9 +435,9 @@ class MainWindow(QMainWindow):
     def current_geometry(self) -> Geometry:
         if self.tabs.currentIndex() == 0:
             return BoxGeometry(
-                self.length_spin.value(),
-                self.width_spin.value(),
-                self.height_spin.value(),
+                mm_to_meters(self.length_spin.value()),
+                mm_to_meters(self.width_spin.value()),
+                mm_to_meters(self.height_spin.value()),
             )
         if self.tabs.currentIndex() == 2:
             if self.step_geometry is None:
@@ -453,8 +454,11 @@ class MainWindow(QMainWindow):
                 y = float(y_item.text().replace(",", "."))
             except ValueError:
                 raise ValueError(f"Coordonnées invalides pour le point {row + 1}.") from None
-            points.append(Point2D(x, y))
-        return ExtrudedProfileGeometry(tuple(points), self.extrusion_height.value())
+            points.append(Point2D(mm_to_meters(x), mm_to_meters(y)))
+        return ExtrudedProfileGeometry(
+            tuple(points),
+            mm_to_meters(self.extrusion_height.value()),
+        )
 
     @staticmethod
     def _geometry_center(geometry: Geometry) -> tuple[float, float, float]:
@@ -490,10 +494,10 @@ class MainWindow(QMainWindow):
         self.preview.set_geometry(geometry)
         if isinstance(geometry, StepGeometry):
             self.statusBar().showMessage(
-                f"STEP : {geometry.file_path.name} — boîte englobante {geometry.volume():.6f} m³"
+                f"STEP : {geometry.file_path.name} — boîte englobante {geometry.volume() * 1e6:.1f} cm³"
             )
         else:
-            self.statusBar().showMessage(f"Volume : {geometry.volume():.6f} m³")
+            self.statusBar().showMessage(f"Volume : {geometry.volume() * 1e6:.1f} cm³")
 
     def generate_mesh_file(self) -> None:
         try:
@@ -514,7 +518,7 @@ class MainWindow(QMainWindow):
             destination = destination.with_suffix(".msh")
         self._set_tasks_enabled(False)
         self.statusBar().showMessage("Génération du maillage…")
-        self._mesh_thread = MeshThread(geometry, destination, self.mesh_size.value(), self)
+        self._mesh_thread = MeshThread(geometry, destination, mm_to_meters(self.mesh_size.value()), self)
         self._mesh_thread.succeeded.connect(self._mesh_succeeded)
         self._mesh_thread.failed.connect(self._mesh_failed)
         self._mesh_thread.finished.connect(self._mesh_thread_finished)
@@ -580,7 +584,7 @@ class MainWindow(QMainWindow):
             return
         dialog = BEMDialog(
             geometry,
-            self.mesh_size.value(),
+            mm_to_meters(self.mesh_size.value()),
             self.sound_speed_spin.value(),
             self.frequency_spin.value(),
             self,
@@ -590,7 +594,7 @@ class MainWindow(QMainWindow):
 
     def test_structure(self) -> None:
         dialog = StructureDialog(
-            self.mesh_size.value(),
+            mm_to_meters(self.mesh_size.value()),
             self.frequency_spin.value(),
             self,
         )
@@ -602,7 +606,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Calcul FEM intérieur…")
         self._fem_thread = FemThread(
             geometry=geometry,
-            mesh_size=self.mesh_size.value(),
+            mesh_size=mm_to_meters(self.mesh_size.value()),
             operation=operation,
             mode_count=self.mode_count_spin.value(),
             frequency=self.frequency_spin.value(),

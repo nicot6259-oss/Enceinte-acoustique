@@ -69,6 +69,10 @@ Cette étape prépare la vibroacoustique complète avec :
 
 Le couplage structure–acoustique complet et la visualisation combinée FEM/BEM restent à implémenter. L’intégration et le test de votre propre STEP des parois restent à votre main.
 
+## Unités
+
+L’interface affiche les dimensions en **millimètres**, et les coordonnées des fichiers CSV de pression sont aussi exprimées en mm. Les calculs physiques restent en **unités SI** — mètres, secondes, kilogrammes — pour garantir la cohérence de la FEM, de la BEM et de la structure. Les fichiers de maillage `.msh` sont générés en mètres. Les fichiers STEP sont importés par OpenCascade en mm, puis normalisés en mètres avant le maillage et les simulations.
+
 ## Installation
 
 Python 3.11 ou supérieur est requis.
@@ -85,7 +89,7 @@ Sous Windows, activez l’environnement avec `.venv\Scripts\activate`. Sous Linu
 ## Utilisation
 
 1. Choisissez **Boîte paramétrique** ou **Profil extrudé**.
-2. Renseignez les dimensions ou les coordonnées des points.
+2. Renseignez les dimensions en mm ou les coordonnées des points en mm.
 3. Cliquez sur **Aperçu géométrie** pour contrôler la forme et le volume.
 4. Réglez la taille de maille, puis cliquez sur **Générer le maillage…** pour enregistrer un fichier `.msh`.
 5. Pour les modes intérieurs, réglez le nombre de modes et la vitesse du son, puis cliquez sur **Calculer les modes FEM…**.
@@ -119,6 +123,10 @@ La bibliothèque Python `enceinte_acoustique.materials` fournit des propriétés
 | `aluminum` | Aluminium, à titre de comparaison | 2700 | 70 |
 
 Chaque matériau contient aussi un coefficient de Poisson et un facteur de perte indicatif. Ces valeurs sont des ordres de grandeur pour la conception ; le bois est anisotrope et les propriétés réelles doivent être vérifiées auprès du fabricant.
+
+## Dépannage Windows
+
+Si vous voyez `signal only work in main thread of main interpreter`, mettez le projet à jour avec `python -m pip install -e .`. Gmsh est initialisé avec `interruptible=False` pour autoriser les calculs dans les threads de l’interface.
 
 ## Feuille de route
 
