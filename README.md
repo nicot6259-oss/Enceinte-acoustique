@@ -23,7 +23,7 @@ La phase 2 ajoute une FEM tétraédrique P1 pour une cavité fermée à parois r
 - calcul d’une réponse harmonique amortie à une source ponctuelle placée au centre de la géométrie ;
 - export de la pression intérieure normalisée dans un fichier CSV avec coordonnées, amplitude et phase.
 
-La condition aux limites de paroi rigide est naturelle dans la formulation FEM. Le mode statique à 0 Hz est inclus dans les résultats. La pression est normalisée : la calibration absolue avec un haut-parleur nécessite le modèle du pilote prévu dans la phase 5. Les vibrations des parois et le couplage intérieur/extérieur ne sont pas encore inclus.
+La condition aux limites de paroi rigide est naturelle dans la formulation FEM. Le mode statique à 0 Hz est inclus dans les résultats. La pression est normalisée : la calibration absolue avec un haut-parleur nécessite le modèle du pilote prévu dans la phase 4. Les vibrations des parois et le couplage intérieur/extérieur seront traités dans la phase 6.
 
 ## Installation
 
@@ -59,6 +59,7 @@ Les tests de maillage et de FEM sont ignorés si Gmsh n’est pas installé. La 
 
 - **Phase 1** : géométrie et maillage — livrée.
 - **Phase 2** : FEM intérieure pour les modes et la pression — livrée.
-- **Phase 3** : BEM pour le rayonnement et la directivité extérieurs.
-- **Phase 4** : import CAO STL/STEP.
-- **Phase 5** : couplage vibroacoustique avec vibrations des parois et modèle du haut-parleur.
+- **Phase 3** : visualisation des modes avec des plans de coupe mobiles.
+- **Phase 4** : BEM extérieure avec un haut-parleur à cône, sa fréquence de résonance et son amortissement réglables.
+- **Phase 5** : import CAO STEP, avec une géométrie conçue dans un logiciel libre.
+- **Phase 6** : couplage vibroacoustique et visualisation dynamique simultanée des résultats FEM intérieurs et BEM extérieurs sur des coupes.
