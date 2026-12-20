@@ -124,6 +124,16 @@ La bibliothèque Python `enceinte_acoustique.materials` fournit des propriétés
 
 Chaque matériau contient aussi un coefficient de Poisson et un facteur de perte indicatif. Ces valeurs sont des ordres de grandeur pour la conception ; le bois est anisotrope et les propriétés réelles doivent être vérifiées auprès du fabricant.
 
+## Raccourci Windows
+
+Après l’installation de l’application, créez un raccourci sur le bureau avec :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\create_windows_shortcut.ps1
+```
+
+Le script crée `Enceinte acoustique.lnk` pointant vers `.venv\Scripts\enceinte-acoustique.exe`. Vous pouvez préciser un autre exécutable ou une icône avec les paramètres `-Target`, `-Icon` et `-Name`.
+
 ## Dépannage Windows
 
 Si vous voyez `signal only work in main thread of main interpreter`, mettez le projet à jour avec `python -m pip install -e .`. Gmsh est initialisé avec `interruptible=False` pour autoriser les calculs dans les threads de l’interface.
