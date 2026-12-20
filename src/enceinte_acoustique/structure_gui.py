@@ -19,6 +19,7 @@ from .geometry import HollowBoxGeometry
 from .materials import Material, list_materials
 from .mesh import generate_mesh_data
 from .structure import pressure_load, solve_structural_harmonic
+from .units import mm_to_meters, meters_to_mm
 
 
 class StructureThread(QThread):
@@ -80,10 +81,10 @@ class StructureDialog(QDialog):
             if material.key == "mdf"
         )
         self.material_combo.setCurrentIndex(mdf_index)
-        self.length = self._spin(0.4, 0.02, 1000.0, 3, " m")
-        self.width = self._spin(0.3, 0.02, 1000.0, 3, " m")
-        self.height = self._spin(0.5, 0.02, 1000.0, 3, " m")
-        self.thickness = self._spin(0.015, 0.001, 1000.0, 3, " m")
+        self.length = self._length_spin(0.4, 0.02, 1000.0)
+        self.width = self._length_spin(0.3, 0.02, 1000.0)
+        self.height = self._length_spin(0.5, 0.02, 1000.0)
+        self.thickness = self._length_spin(0.015, 0.001, 1000.0)
         self.frequency = self._spin(frequency, 0.001, 20000.0, 1, " Hz")
         self.pressure = self._spin(100.0, -1e6, 1e6, 1, " Pa")
 
@@ -113,13 +114,23 @@ class StructureDialog(QDialog):
         spin.setValue(value)
         return spin
 
+    @staticmethod
+    def _length_spin(value: float, minimum: float, maximum: float) -> QDoubleSpinBox:
+        spin = QDoubleSpinBox()
+        spin.setRange(meters_to_mm(minimum), meters_to_mm(maximum))
+        spin.setDecimals(1)
+        spin.setSingleStep(10.0)
+        spin.setSuffix(" mm")
+        spin.setValue(meters_to_mm(value))
+        return spin
+
     def calculate(self) -> None:
         try:
             geometry = HollowBoxGeometry(
-                self.length.value(),
-                self.width.value(),
-                self.height.value(),
-                self.thickness.value(),
+                mm_to_meters(self.length.value()),
+                mm_to_meters(self.width.value()),
+                mm_to_meters(self.height.value()),
+                mm_to_meters(self.thickness.value()),
             )
             material = self.material_combo.currentData()
         except ValueError as error:
@@ -142,8 +153,8 @@ class StructureDialog(QDialog):
 
     def _succeeded(self, result) -> None:
         self.result_label.setText(
-            f"Déplacement maximal : {result.max_displacement:.6g} m\n"
-            f"Vitesse maximale : {result.max_velocity:.6g} m/s"
+            f"Déplacement maximal : {meters_to_mm(result.max_displacement):.6g} mm\n"
+            f"Vitesse maximale : {meters_to_mm(result.max_velocity):.6g} mm/s"
         )
 
     def _failed(self, message: str) -> None:

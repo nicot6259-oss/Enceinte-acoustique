@@ -95,7 +95,7 @@ class InteriorAcousticTests(unittest.TestCase):
             with output.open(newline="", encoding="utf-8") as stream:
                 rows = list(csv.reader(stream))
             self.assertEqual(len(rows), mesh.node_count + 1)
-            self.assertEqual(rows[0][0], "x_m")
+            self.assertEqual(rows[0][0], "x_mm")
 
     def test_pressure_requires_positive_frequency(self) -> None:
         mesh = generate_mesh_data(BoxGeometry(0.4, 0.3, 0.5), 0.15)

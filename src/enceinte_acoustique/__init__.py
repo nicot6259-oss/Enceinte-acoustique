@@ -32,6 +32,7 @@ from .structure import (
     pressure_load,
     solve_structural_harmonic,
 )
+from .units import MM_PER_M, mm_to_meters, meters_to_mm
 
 __all__ = [
     "AcousticMode",
@@ -77,6 +78,9 @@ __all__ = [
     "surface_from_mesh",
     "write_directivity_csv",
     "write_pressure_csv",
+    "MM_PER_M",
+    "mm_to_meters",
+    "meters_to_mm",
 ]
 
-__version__ = "0.7.1"
+__version__ = "0.8.0"

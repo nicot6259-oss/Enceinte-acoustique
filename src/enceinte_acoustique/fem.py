@@ -12,6 +12,7 @@ from scipy.linalg import eigh
 from scipy.sparse.linalg import MatrixRankWarning, eigsh, spsolve
 
 from .mesh import MeshData
+from .units import meters_to_mm
 
 _REFERENCE_GRADIENTS = np.array(
     [
@@ -233,9 +234,9 @@ def write_pressure_csv(mesh: MeshData, result: PressureResult, output_path: str 
         writer = csv.writer(stream)
         writer.writerow(
             [
-                "x_m",
-                "y_m",
-                "z_m",
+                "x_mm",
+                "y_mm",
+                "z_mm",
                 "pressure_real",
                 "pressure_imag",
                 "pressure_amplitude",
@@ -245,9 +246,9 @@ def write_pressure_csv(mesh: MeshData, result: PressureResult, output_path: str 
         for node, pressure in zip(nodes, result.pressures):
             writer.writerow(
                 [
-                    f"{node[0]:.10g}",
-                    f"{node[1]:.10g}",
-                    f"{node[2]:.10g}",
+                    f"{meters_to_mm(node[0]):.10g}",
+                    f"{meters_to_mm(node[1]):.10g}",
+                    f"{meters_to_mm(node[2]):.10g}",
                     f"{pressure.real:.10g}",
                     f"{pressure.imag:.10g}",
                     f"{abs(pressure):.10g}",
