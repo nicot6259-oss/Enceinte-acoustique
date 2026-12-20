@@ -1,6 +1,8 @@
 from PySide6.QtWidgets import QApplication
 
 from enceinte_acoustique.app import FemThread
+from enceinte_acoustique.bem import DriverModel
+from enceinte_acoustique.bem_gui import BEMDialog, BEMThread
 from enceinte_acoustique.geometry import BoxGeometry
 from enceinte_acoustique.visualization import ModeVisualizationDialog
 
@@ -30,7 +32,19 @@ def main() -> None:
     application.processEvents()
     assert "y =" in dialog.position_label.text()
     dialog.close()
-    print("Visualisation Qt des coupes : OK")
+    geometry = BoxGeometry(0.4, 0.3, 0.5)
+    bem_dialog = BEMDialog(geometry, 0.1, 343.0, 100.0)
+    bem_dialog.show()
+    assert bem_dialog.axis_combo.currentData() == "z"
+    assert bem_dialog.side_combo.currentData() == "max"
+    bem_dialog.close()
+    driver = DriverModel("z", "max", (0.2, 0.15), 0.075, 50.0, 0.5, 0.01)
+    bem_thread = BEMThread(geometry, 0.1, driver, 100.0, 343.0, 1.0)
+    bem_results = []
+    bem_thread.succeeded.connect(bem_results.append)
+    bem_thread.run()
+    assert len(bem_results) == 1
+    print("Visualisation Qt des coupes et worker BEM : OK")
 
 
 if __name__ == "__main__":
