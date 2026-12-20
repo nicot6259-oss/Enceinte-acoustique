@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from pathlib import Path
 from typing import TypeAlias
 
 
@@ -131,4 +132,34 @@ class ExtrudedProfileGeometry:
         return self.area() * self.height
 
 
-Geometry: TypeAlias = BoxGeometry | ExtrudedProfileGeometry
+@dataclass(frozen=True)
+class StepGeometry:
+    file_path: Path
+    bounds: tuple[tuple[float, float, float], tuple[float, float, float]] | None = None
+
+    def __post_init__(self) -> None:
+        path = Path(self.file_path)
+        object.__setattr__(self, "file_path", path)
+        if path.suffix.lower() not in (".step", ".stp"):
+            raise ValueError("Le fichier CAO doit avoir l’extension .step ou .stp.")
+        if not path.is_file():
+            raise ValueError(f"Fichier STEP introuvable : {path}")
+        if self.bounds is not None:
+            minimum, maximum = self.bounds
+            if len(minimum) != 3 or len(maximum) != 3:
+                raise ValueError("Les bounds STEP doivent contenir trois coordonnées.")
+            if any(maximum[index] < minimum[index] for index in range(3)):
+                raise ValueError("Les bounds STEP sont invalides.")
+
+    def volume(self) -> float:
+        if self.bounds is None:
+            raise ValueError("Les bounds du fichier STEP ne sont pas calculés.")
+        minimum, maximum = self.bounds
+        return float(
+            (maximum[0] - minimum[0])
+            * (maximum[1] - minimum[1])
+            * (maximum[2] - minimum[2])
+        )
+
+
+Geometry: TypeAlias = BoxGeometry | ExtrudedProfileGeometry | StepGeometry

@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QApplication
 
-from enceinte_acoustique.app import FemThread
+from enceinte_acoustique.app import FemThread, MainWindow
 from enceinte_acoustique.bem import DriverModel
 from enceinte_acoustique.bem_gui import BEMDialog, BEMThread
 from enceinte_acoustique.geometry import BoxGeometry
@@ -9,6 +9,9 @@ from enceinte_acoustique.visualization import ModeVisualizationDialog
 
 def main() -> None:
     application = QApplication([])
+    window = MainWindow()
+    assert window.tabs.count() == 3
+    window.close()
     thread = FemThread(
         BoxGeometry(0.4, 0.3, 0.5),
         0.1,

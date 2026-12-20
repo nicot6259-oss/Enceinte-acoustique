@@ -25,10 +25,11 @@ from PySide6.QtWidgets import (
 )
 
 from .fem import compute_modes, compute_pressure, write_pressure_csv
-from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D
+from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, Point2D, StepGeometry
 from .mesh import MeshResult, generate_mesh, generate_mesh_data
 from .visualization import ModeVisualizationDialog
 from .bem_gui import BEMDialog
+from .step import load_step_geometry
 
 
 class GeometryPreview(QWidget):
@@ -78,6 +79,29 @@ class GeometryPreview(QWidget):
                 edges.append((index, following))
                 edges.append((index + count, following + count))
                 edges.append((index, index + count))
+            return vertices, edges
+        if isinstance(self._geometry, StepGeometry) and self._geometry.bounds is not None:
+            minimum, maximum = self._geometry.bounds
+            vertices = [
+                (x, y, z)
+                for z in (minimum[2], maximum[2])
+                for y in (minimum[1], maximum[1])
+                for x in (minimum[0], maximum[0])
+            ]
+            edges = [
+                (0, 1),
+                (0, 2),
+                (1, 3),
+                (2, 3),
+                (4, 5),
+                (4, 6),
+                (5, 7),
+                (6, 7),
+                (0, 4),
+                (1, 5),
+                (2, 6),
+                (3, 7),
+            ]
             return vertices, edges
         return [], []
 
@@ -218,6 +242,7 @@ class MainWindow(QMainWindow):
         self.resize(1100, 860)
         self._mesh_thread: MeshThread | None = None
         self._fem_thread: FemThread | None = None
+        self.step_geometry: StepGeometry | None = None
         central = QWidget()
         layout = QHBoxLayout(central)
         controls_layout = QVBoxLayout()
@@ -230,6 +255,7 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tabs.addTab(self._create_box_tab(), "Boîte paramétrique")
         self.tabs.addTab(self._create_profile_tab(), "Profil extrudé")
+        self.tabs.addTab(self._create_step_tab(), "Fichier STEP")
         controls_layout.addWidget(self.tabs, 1)
         layout.addLayout(controls_layout, 1)
 
@@ -342,6 +368,44 @@ class MainWindow(QMainWindow):
         layout.addLayout(height_layout)
         return tab
 
+    def _create_step_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        self.step_path_label = QLabel("Aucun fichier STEP sélectionné.")
+        self.step_path_label.setWordWrap(True)
+        self.step_bounds_label = QLabel()
+        self.step_bounds_label.setWordWrap(True)
+        browse_button = QPushButton("Parcourir un fichier STEP…")
+        browse_button.clicked.connect(self.select_step_file)
+        layout.addWidget(self.step_path_label)
+        layout.addWidget(self.step_bounds_label)
+        layout.addWidget(browse_button)
+        layout.addStretch()
+        return tab
+
+    def select_step_file(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Ouvrir un fichier STEP",
+            "",
+            "Fichiers CAO (*.step *.stp)",
+        )
+        if not path:
+            return
+        try:
+            geometry = load_step_geometry(path)
+        except Exception as error:
+            QMessageBox.critical(self, "Erreur STEP", str(error))
+            return
+        self.step_geometry = geometry
+        self.step_path_label.setText(str(geometry.file_path))
+        minimum, maximum = geometry.bounds
+        self.step_bounds_label.setText(
+            f"Bounds : ({minimum[0]:.3f}, {minimum[1]:.3f}, {minimum[2]:.3f}) → "
+            f"({maximum[0]:.3f}, {maximum[1]:.3f}, {maximum[2]:.3f}) m"
+        )
+        self.show_preview()
+
     def _set_profile_point(self, row: int, point: Point2D) -> None:
         self.profile_table.setItem(row, 0, QTableWidgetItem(f"{point.x:.3f}"))
         self.profile_table.setItem(row, 1, QTableWidgetItem(f"{point.y:.3f}"))
@@ -370,6 +434,10 @@ class MainWindow(QMainWindow):
                 self.width_spin.value(),
                 self.height_spin.value(),
             )
+        if self.tabs.currentIndex() == 2:
+            if self.step_geometry is None:
+                raise ValueError("Sélectionnez un fichier STEP.")
+            return self.step_geometry
         points = []
         for row in range(self.profile_table.rowCount()):
             x_item = self.profile_table.item(row, 0)
@@ -388,6 +456,11 @@ class MainWindow(QMainWindow):
     def _geometry_center(geometry: Geometry) -> tuple[float, float, float]:
         if isinstance(geometry, BoxGeometry):
             return geometry.length / 2.0, geometry.width / 2.0, geometry.height / 2.0
+        if isinstance(geometry, StepGeometry):
+            if geometry.bounds is None:
+                raise ValueError("Les bounds du fichier STEP ne sont pas calculés.")
+            minimum, maximum = geometry.bounds
+            return tuple((minimum[index] + maximum[index]) / 2.0 for index in range(3))
         count = len(geometry.points)
         return (
             sum(point.x for point in geometry.points) / count,
@@ -410,7 +483,12 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Géométrie invalide", str(error))
             return
         self.preview.set_geometry(geometry)
-        self.statusBar().showMessage(f"Volume : {geometry.volume():.6f} m³")
+        if isinstance(geometry, StepGeometry):
+            self.statusBar().showMessage(
+                f"STEP : {geometry.file_path.name} — boîte englobante {geometry.volume():.6f} m³"
+            )
+        else:
+            self.statusBar().showMessage(f"Volume : {geometry.volume():.6f} m³")
 
     def generate_mesh_file(self) -> None:
         try:

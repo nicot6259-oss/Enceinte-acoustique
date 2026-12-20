@@ -23,7 +23,7 @@ from .bem import (
     solve_bem,
     write_directivity_csv,
 )
-from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry
+from .geometry import BoxGeometry, ExtrudedProfileGeometry, Geometry, StepGeometry
 from .mesh import generate_mesh_data
 
 
@@ -148,6 +148,10 @@ class BEMDialog(QDialog):
     def _geometry_bounds(geometry: Geometry) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         if isinstance(geometry, BoxGeometry):
             return (0.0, 0.0, 0.0), (geometry.length, geometry.width, geometry.height)
+        if isinstance(geometry, StepGeometry):
+            if geometry.bounds is None:
+                raise ValueError("Les bounds du fichier STEP ne sont pas calculés.")
+            return geometry.bounds
         if isinstance(geometry, ExtrudedProfileGeometry):
             minimum = (
                 min(point.x for point in geometry.points),
